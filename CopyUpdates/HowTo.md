@@ -79,7 +79,7 @@ First, we need to download updates, then we will upload them on the Switch (see 
   cd E:\DownloadedTorrents
   Get-ChildItem -Recurse -File -Filter *.rar |
     Where-Object { $_.DirectoryName -match 'NSW' } |
-    ForEach-Object { & "C:\Program Files\WinRAR\Rar.exe" x $_.FullName ($_.DirectoryName + "\") }
+    ForEach-Object { & "C:\Program Files\WinRAR\Rar.exe" x -o- $_.FullName ($_.DirectoryName + "\") }
   ```
 - Move all extracted files into the same folder:
   ```powershell
