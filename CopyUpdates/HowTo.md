@@ -92,7 +92,6 @@ First, we need to download updates, then we will upload them on the Switch (see 
   Mkdir ExtractedTorrents
   Get-ChildItem -Recurse -File -Include *.nsp,*.xci,*.nsz | Move-Item -Destination ExtractedTorrents
   ``` 
-  ```
   Alternative via cmd:
   ```
   robocopy E:\DownloadedTorrents E:\ExtractedTorrents *.nsp *.xci *.nsz /S
