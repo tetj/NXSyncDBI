@@ -1,3 +1,9 @@
+# Update 2026
+This guide was created in 2025 but since then :
+- dbi was translated in multiple languages : https://github.com/rashevskyv/DBIPatcher
+- using Nexus Manager for PC and Nexus-USB-HATS, you can now install games on a USB drive and play directly from USB
+- instead of explaining how to use these tools here, I suggest simply asking chatgpt
+
 # Table of Contents
 
 - [How to update your games from DBI shops](#how-to-update-your-games-from-dbi-shops)
