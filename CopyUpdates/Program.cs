@@ -14,6 +14,12 @@ namespace CopyUpdates
         static void Main(
             string[] args) // command-line arguments passed to the application.
         {
+            if (args.Any(arg => arg.Equals("-sdcard", StringComparison.OrdinalIgnoreCase) || arg.Equals("--sdcard", StringComparison.OrdinalIgnoreCase)))
+            {
+                SdCardImport.Run(args);
+                return;
+            }
+
             string? originPath;
             string? destinationPath;
             bool compareMode = false;
@@ -533,6 +539,8 @@ namespace CopyUpdates
             Console.WriteLine("                     DLC files are left in place. Requires -d <path>.");
             Console.WriteLine("  -t, --type         Append [UPD] or [DLC] to filenames missing a content-type tag.");
             Console.WriteLine("                     BASE files (title ID ends in 000) are left unchanged. Requires -d <path>.");
+            Console.WriteLine("  -sdcard <name>     Preview an import to rating/player-count folders named _SDCARD<number>.");
+            Console.WriteLine("                     Add -apply to preview again and confirm moves; requires -o and -d.");
             Console.WriteLine("  -verbose           Print the reason every skipped file was not uploaded.");
             Console.WriteLine("  -h, --help         Show this help message");
             Console.WriteLine();

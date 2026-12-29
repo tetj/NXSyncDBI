@@ -128,6 +128,18 @@ Game Title [0100XXXXXXXX0000][v131072][TYPE].nsp
 
 ## Advanced features
 
+### `-sdcard` — Preview and import files into SD-card folders
+
+```powershell
+CopyUpdates.exe -sdcard _SDCARD5 -o "T:\BACKUPS\NintendoSwitch3TB\TO_INSTALL\ExtractedTorrents\SDCARD5" -d "T:\BACKUPS\NintendoSwitch3TB\titles"
+```
+
+This recursively previews moves to `<library>\<1 or COOP>\<rating>\_SDCARD5`. It groups files by title ID and requires an unambiguous base file and matching metadata. Files with missing or conflicting IDs or metadata, duplicate target names, unsupported types, and links are reported for manual review and left in place. Existing destination files are never overwritten, and other SD-card folders are not modified. Both source and library must exist and must not overlap.
+
+Review every proposed destination: `COOP` means the metadata lists more than one player, not necessarily local co-op. The import uses `US.en.json` alongside the executable if present; otherwise it downloads public [titledb](https://github.com/blawar/titledb) metadata without sending local filenames. Missing or conflicting metadata is not guessed.
+
+To move the planned files, run the same command with `-apply`. It regenerates and prints the preview, then requires you to type `MOVE`. The operation is not transactional: if a move fails, already moved files stay at their destination and the error is displayed. Keep a backup and inspect the remaining files.
+
 ### `-agerating` — Sort into ESRB / player-count folder tree
 
 Moves game folders into a directory tree organized first by player count (`1` for single-player, `COOP` for multiplayer) and then by ESRB rating (`EVERYONE`, `EVERYONE 10+`, `TEEN`, `MATURE`). Game metadata is looked up in a local copy of [blawar/titledb](https://github.com/blawar/titledb)'s `US.en.json`, which is downloaded automatically (and refreshed if older than 7 days).
@@ -376,6 +388,7 @@ settings.json :
 | `-t` | `--type` | Append `[UPD]` or `[DLC]` to filenames missing a content-type tag |
 | `-agerating` | `--agerating` | Sort game folders by ESRB rating and player count using titledb metadata |
 | `-ulaunch` | `--ulaunch` | Generate uLaunch `.m.json` menu files from a local directory structure |
+| `-sdcard <name>` | `--sdcard <name>` | Preview an SD-card folder import; add `-apply` to confirm moves |
 | `-r` | `--recursive` | Scan origin subfolders recursively (used with `-agerating`) |
 | `-verbose` | `--verbose` | Print the reason every skipped file was not uploaded |
 | `-h` | `--help` | Show help |
