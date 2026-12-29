@@ -25,7 +25,9 @@ This guide was created in 2025 but since then :
 
 # How to update your games from DBI shops
 The main downside is that free DBI shops are slow.
-I only use them when I can't find the file elsewhere.
+
+I only use them when I can't find the file (update or dlc) elsewhere.
+
 Usually I use rutracker and nswtl, see below.
 
 - Install [DBI](https://github.com/rashevskyv/dbi/releases) on your Switch
