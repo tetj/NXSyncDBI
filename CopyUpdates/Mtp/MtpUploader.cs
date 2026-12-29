@@ -72,6 +72,7 @@ namespace CopyUpdates
                 bool flowControl = ScanMTP(mtpRefPath!, device, out installedPrefixes, out switchContentMap);
                 if (!flowControl)
                 {
+                    Environment.ExitCode = 1;
                     return;
                 }
 
@@ -145,7 +146,8 @@ namespace CopyUpdates
                 // DBI MTP mode exposes installed games as named directories (e.g. "Game [01004D300C5C6000] [v0]")
                 // rather than as NSP files. Extract title IDs from directory names first, then also from
                 // any files found inside, to cover both DBI-style and NSP-file-based organizations.
-                foreach (string mtpGameFolder in TryEnumerateMtpDirectories(device, mtpRefPath) ?? [])
+                foreach (string mtpGameFolder in TryEnumerateMtpDirectories(device, mtpRefPath)
+                    ?? throw new IOException($"Timed out listing {mtpRefPath}; scan incomplete."))
                 {
                     try
                     {
@@ -155,7 +157,8 @@ namespace CopyUpdates
                         if (!string.IsNullOrEmpty(folderFid))
                         {
                             installedPrefixes.Add(GetTitlePrefix(folderFid));
-                            int folderVer = getVersion(folderName);
+                            if (!TryGetVersion(folderName, out int folderVer))
+                                throw new IOException($"Invalid installed version tag: {folderName}");
                             if (!switchContentMap.TryGetValue(folderFid, out int existingVer) || folderVer > existingVer)
                             {
                                 switchContentMap[folderFid] = folderVer;
@@ -163,7 +166,8 @@ namespace CopyUpdates
                         }
 
                         // Also scan files directly inside the directory for NSP-style naming.
-                        foreach (string mtpFile in TryEnumerateMtpFiles(device, mtpGameFolder) ?? new List<string>())
+                        foreach (string mtpFile in TryEnumerateMtpFiles(device, mtpGameFolder)
+                            ?? throw new IOException($"Timed out listing {mtpGameFolder}; scan incomplete."))
                         {
                             string? fid = getId(Path.GetFileName(mtpFile));
                             if (string.IsNullOrEmpty(fid))
@@ -171,7 +175,8 @@ namespace CopyUpdates
                                 continue;
                             }
                             installedPrefixes.Add(GetTitlePrefix(fid));
-                            int ver = getVersion(Path.GetFileName(mtpFile));
+                            if (!TryGetVersion(Path.GetFileName(mtpFile), out int ver))
+                                throw new IOException($"Invalid installed version tag: {mtpFile}");
                             if (!switchContentMap.TryGetValue(fid, out int existingVer) || ver > existingVer)
                             {
                                 switchContentMap[fid] = ver;
@@ -181,11 +186,13 @@ namespace CopyUpdates
                     catch (Exception ex)
                     {
                         Console.WriteLine($"Error scanning {mtpGameFolder}: {ex.Message}");
+                        return false;
                     }
                 }
 
                 // Also scan files sitting directly at the root of mtpRefPath.
-                foreach (string mtpFile in TryEnumerateMtpFiles(device, mtpRefPath) ?? new List<string>())
+                foreach (string mtpFile in TryEnumerateMtpFiles(device, mtpRefPath)
+                    ?? throw new IOException($"Timed out listing {mtpRefPath}; scan incomplete."))
                 {
                     try
                     {
@@ -195,7 +202,8 @@ namespace CopyUpdates
                             continue;
                         }
                         installedPrefixes.Add(GetTitlePrefix(fid));
-                        int ver = getVersion(Path.GetFileName(mtpFile));
+                        if (!TryGetVersion(Path.GetFileName(mtpFile), out int ver))
+                            throw new IOException($"Invalid installed version tag: {mtpFile}");
                         if (!switchContentMap.TryGetValue(fid, out int existingVer) || ver > existingVer)
                         {
                             switchContentMap[fid] = ver;
@@ -204,6 +212,7 @@ namespace CopyUpdates
                     catch (Exception ex)
                     {
                         Console.WriteLine($"Error scanning {mtpFile}: {ex.Message}");
+                        return false;
                     }
                 }
             }
@@ -230,9 +239,9 @@ namespace CopyUpdates
         {
             int nbUploaded = 0;
 
-            foreach (string localFile in Directory.GetFiles(localOriginPath, "*.*", System.IO.SearchOption.AllDirectories))
+            var localFiles = Directory.EnumerateFiles(localOriginPath, "*.*", SearchOption.AllDirectories);
+            foreach (string localFile in SelectNewestUploadFiles(localFiles))
             {
-                //Console.WriteLine($"\nProcessing file: {localFile}");
                 if (UploadFileIfNeeded(device, localFile, mtpDestPath, installedPrefixes, switchContentMap, uploadAll))
                 {
                     nbUploaded++;
@@ -242,6 +251,44 @@ namespace CopyUpdates
             Console.WriteLine($"\n{nbUploaded} file(s) uploaded to {mtpDestPath}.");
         }
 
+        private static IEnumerable<string> SelectNewestUploadFiles(IEnumerable<string> localFiles)
+        {
+            var newest = new Dictionary<string, (string Path, int Version, bool Empty)>(StringComparer.OrdinalIgnoreCase);
+            var invalidVersions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string path in localFiles)
+            {
+                string name = Path.GetFileName(path);
+                string? id = getId(name);
+                if (string.IsNullOrEmpty(id))
+                {
+                    if (Verbose)
+                        Console.WriteLine($"  SKIP (no title ID): {path}");
+                    continue;
+                }
+                if (!TryGetVersion(name, out int version))
+                {
+                    Console.WriteLine($"  SKIP (invalid version tag; title requires review): {path}");
+                    invalidVersions.Add(id);
+                    continue;
+                }
 
+                bool empty = new FileInfo(path).Length == 0;
+                if (!newest.TryGetValue(id, out var current))
+                {
+                    newest[id] = (path, version, empty);
+                }
+                else if (version > current.Version || (version == current.Version && current.Empty && !empty))
+                {
+                    if (Verbose)
+                        Console.WriteLine($"  SKIP (same or newer local version available): {current.Path}");
+                    newest[id] = (path, version, empty);
+                }
+                else if (Verbose)
+                {
+                    Console.WriteLine($"  SKIP (same or newer local version available): {path}");
+                }
+            }
+            return newest.Where(entry => !invalidVersions.Contains(entry.Key)).Select(entry => entry.Value.Path);
+        }
     }
 }

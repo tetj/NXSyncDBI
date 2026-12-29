@@ -62,6 +62,8 @@ This guide was created in 2025 but since then :
 CopyUpdates.exe -o "\4: Installed games" -d "T:\NintendoGames"
 ```
 
+If a game has no matching title ID in the local library, CopyUpdates looks up the base game's player count and rating using the same metadata as `-sdcard`. Enter the SD-card folder name (for example `_SDCARD5`) when prompted; it is reused for other unmatched games in this run. Review the proposed `T:\NintendoGames\<1 or COOP>\<rating>\_SDCARD5` destination and answer `y` or `yes` to copy, or `n` to skip. The unmatched-copy operation does not overwrite existing files. Games without a single identifiable base ID or with missing/conflicting metadata are reported for manual review and skipped. `COOP` means the metadata lists more than one player, not necessarily local co-op. On later syncs, these files can be treated as matched files; older matched versions may be sent to the Recycle Bin before a replacement download.
+
 # How to update your games using torrents
 
 First, we need to download updates, then we will upload them on the Switch (see next section).

@@ -233,13 +233,9 @@ namespace CopyUpdates
                 return;
             }
 
-            // Auto-detect MTP mode: DBI paths start with a backslash; sphaira paths start with "This PC\".
-            bool mtpMode = originPath!.StartsWith(@"\")
-                || originPath!.StartsWith(@"This PC\", StringComparison.OrdinalIgnoreCase)
-                || destinationPath!.StartsWith(@"This PC\", StringComparison.OrdinalIgnoreCase);
-
-            // An MTP origin means pull mode (MTP → local); a local origin means push mode (local → MTP).
-            bool isMtpOrigin = originPath!.StartsWith(@"\") || originPath!.StartsWith(@"This PC\", StringComparison.OrdinalIgnoreCase);
+            // An MTP origin means pull mode; an MTP destination means push mode.
+            bool isMtpOrigin = IsMtpPath(originPath!);
+            bool mtpMode = isMtpOrigin || IsMtpPath(destinationPath!);
 
             try
             {
@@ -381,6 +377,9 @@ namespace CopyUpdates
 
             WaitForKeyPressIfInteractive(args);
         }
+
+        private static bool IsMtpPath(string path) =>
+            path.StartsWith(@"\") || path.StartsWith(@"This PC\", StringComparison.OrdinalIgnoreCase);
 
         // Parses the command-line arguments into individual settings used to control the sync operation.
         // Returns: a tuple containing originPath, destinationPath, compareMode, uploadAll, sortMode, flattenMode, tagMode, and matchFolderName.

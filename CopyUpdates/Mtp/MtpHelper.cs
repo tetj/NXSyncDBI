@@ -213,20 +213,28 @@ namespace CopyUpdates
             MediaDevice device,  // the connected MTP device.
             string mtpFilePath,  // full path of the file on the MTP device.
             string localDestDir, // local directory where the file will be saved.
-            string fileName)     // name the file will have locally.
+            string fileName,     // name the file will have locally.
+            bool overwriteExisting = true)
         {
             string localDestPath = Path.Combine(localDestDir, fileName);
+            bool created = false;
             try
             {
                 Console.WriteLine($"{localDestPath}");
 
                 if (File.Exists(localDestPath))
                 {
+                    if (!overwriteExisting)
+                    {
+                        Console.WriteLine($"SKIP (destination already exists): {localDestPath}");
+                        return false;
+                    }
                     FileSystem.DeleteFile(localDestPath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
                 }
 
                 using (var targetStream = new FileStream(localDestPath, FileMode.CreateNew, FileAccess.Write))
                 {
+                    created = true;
                     device.DownloadFile(mtpFilePath, targetStream);
                 }
 
@@ -235,16 +243,18 @@ namespace CopyUpdates
             catch (Exception ex)
             {
                 WriteError($"Error downloading {fileName}: {ex.Message}");
-                try
+                if (created)
                 {
-                    if (File.Exists(localDestPath))
+                    try
                     {
                         File.Delete(localDestPath);
                     }
+                    catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException)
+                    {
+                        WriteError($"Error removing partial download {localDestPath}: {cleanupEx.Message}");
+                    }
                 }
-                catch
-                {
-                }
+                Environment.ExitCode = 1;
                 return false;
             }
         }

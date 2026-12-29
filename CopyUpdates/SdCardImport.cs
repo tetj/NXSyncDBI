@@ -52,7 +52,7 @@ namespace CopyUpdates
                 }
             }
 
-            if (string.IsNullOrWhiteSpace(origin) || string.IsNullOrWhiteSpace(destination) || cardName == null || !CardNamePattern.IsMatch(cardName))
+            if (string.IsNullOrWhiteSpace(origin) || string.IsNullOrWhiteSpace(destination) || !IsValidCardName(cardName))
                 throw new ArgumentException("Use -sdcard _SDCARD<number> -o <source> -d <library> [-apply].");
 
             origin = Path.TrimEndingDirectorySeparator(Path.GetFullPath(origin));
@@ -111,14 +111,13 @@ namespace CopyUpdates
                     foreach (var file in group) review.Add($"{file.Path}: expected one unambiguous base title ID in the source group");
                     continue;
                 }
-                var matches = games.Where(g => string.Equals(g.Id, baseIds[0], StringComparison.OrdinalIgnoreCase)).ToArray();
-                var categories = matches.Select(GetCategory).Distinct().ToArray();
-                if (matches.Length == 0 || categories.Length != 1 || categories[0] == null)
+                var category = FindCategory(games, baseIds[0]);
+                if (category == null)
                 {
                     foreach (var file in group) review.Add($"{file.Path}: missing or conflicting player-count/rating metadata for {baseIds[0]}");
                     continue;
                 }
-                string targetDirectory = Path.Combine(destination, categories[0]!.Value.Players, categories[0]!.Value.Rating, cardName);
+                string targetDirectory = Path.Combine(destination, category.Value.Players, category.Value.Rating, cardName!);
                 EnsureNoReparsePoints(targetDirectory);
                 foreach (var file in group)
                     plan.Add(new MovePlan(file.Path, Path.Combine(targetDirectory, Path.GetFileName(file.Path)), group.Key));
@@ -175,7 +174,9 @@ namespace CopyUpdates
             path.Equals(parent, StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith(Path.EndsInDirectorySeparator(parent) ? parent : parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
-        private static void EnsureNoReparsePoints(string path)
+        internal static bool IsValidCardName(string? name) => name != null && CardNamePattern.IsMatch(name);
+
+        internal static void EnsureNoReparsePoints(string path)
         {
             string? current = Path.GetFullPath(path);
             while (current != null)
@@ -205,7 +206,7 @@ namespace CopyUpdates
             }
         }
 
-        private static List<Game> LoadGames()
+        internal static List<Game> LoadGames()
         {
             string localPath = Path.Combine(AppContext.BaseDirectory, "US.en.json");
             string json;
@@ -224,6 +225,13 @@ namespace CopyUpdates
             if (entries == null || entries.Count == 0)
                 throw new JsonException("Title metadata is empty.");
             return entries.Values.ToList();
+        }
+
+        internal static (string Players, string Rating)? FindCategory(IEnumerable<Game> games, string baseId)
+        {
+            var matches = games.Where(g => string.Equals(g.Id, baseId, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var categories = matches.Select(GetCategory).Distinct().ToArray();
+            return matches.Length == 0 || categories.Length != 1 ? null : categories[0];
         }
 
         private static (string Players, string Rating)? GetCategory(Game game)

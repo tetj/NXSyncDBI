@@ -59,6 +59,10 @@ CopyUpdates -o "C:\Updates" -d "C:\AllMyGames"
 
 If no arguments are provided the application runs in **interactive mode** and prompts for both paths.
 
+For MTP downloads, unmatched identifiable games are classified using the same title metadata as `-sdcard`. Enter an SD-card folder name such as `_SDCARD5`, then confirm each proposed `<destination>\<1 or COOP>\<rating>\_SDCARD5` destination with `y` or `yes`; any other answer skips that game. The selected card is reused for the run, and the unmatched-copy operation does not overwrite existing files. A missing or ambiguous base ID or missing/conflicting metadata requires manual review; no category is guessed. `COOP` means more than one player in the metadata, not necessarily local co-op. On later syncs, these files can be treated as matched files, and older matched versions may be sent to the Recycle Bin before a replacement download.
+
+For MTP uploads, the origin is scanned recursively. Only the newest local version for each exact title ID is considered; equal-version duplicates are uploaded at most once. An empty newest file is skipped rather than falling back to an older version. A malformed version tag blocks that title ID for review. Uploading stops if the installed-content scan is incomplete or contains a malformed version. Without `-all`, base games are skipped and updates/DLCs are considered only for installed games. Use `-verbose` to see skipped files.
+
 ## How It Works
 
 1. **Sync mode** (default) — for every subfolder in the origin that has a matching subfolder in the destination, files are copied when:

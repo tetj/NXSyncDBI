@@ -38,39 +38,29 @@ namespace CopyUpdates
             return null;
         }
 
-        // Extracts the version number
-        // Returns: the integer version number, or 0 if no valid version tag is found.
-        private static int getVersion(
-            string s) // the filename string to search within.
-        {
-            int start = s.IndexOf("[v", StringComparison.Ordinal);
-            if (start >= 0)
-            {
-                start += 2; // skip "[v"
-                int end = s.IndexOf(']', start);
+        // Returns zero when no valid version tag is found.
+        private static int getVersion(string s) => TryGetVersion(s, out int version) ? version : 0;
 
-                if (end > start)
-                {
-                    string number = s.Substring(start, end - start);
-                    if (int.TryParse(number, out int value))
-                    {
-                        return value;
-                    }
-                }
-            }
-            return 0;
+        private static bool TryGetVersion(string s, out int version)
+        {
+            version = 0;
+            int start = s.IndexOf("[v", StringComparison.OrdinalIgnoreCase);
+            if (start < 0)
+                return true;
+
+            start += 2;
+            int end = s.IndexOf(']', start);
+            return end > start && int.TryParse(s.AsSpan(start, end - start), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out version);
         }
 
         // Determines whether a title ID belongs to a base game rather than an update or DLC.
-        // Nintendo Switch base game IDs are exactly 16 hex characters and end with "0000".
-        // Returns: true if the title ID represents a base game; false otherwise.
+        // Returns: true if the 16-character title ID ends in 000; false otherwise.
         private static bool IsBaseGame(
             string? titleId) // the 16-character hexadecimal title ID to check.
         {
-            // Nintendo Switch base game IDs are 16 hex chars ending in 0000
-            // Updates end in 0800, DLCs end in 0001-07FF
             return titleId != null && titleId.Length == 16
-                && titleId.EndsWith("0000", StringComparison.OrdinalIgnoreCase);
+                && titleId.EndsWith("000", StringComparison.OrdinalIgnoreCase);
         }
 
         // Returns the first 12 characters of a title ID.
