@@ -24,6 +24,9 @@ This guide was created in 2025 but since then :
 - [Emulators](#emulation)
 
 # How to update your games from DBI shops
+The main downside is that free DBI shops are slow.
+I only use them when I can't find the file elsewhere.
+Usually I use rutracker and nswtl, see below.
 
 - Install [DBI](https://github.com/rashevskyv/dbi/releases) on your Switch
 - Open DBI
@@ -74,7 +77,7 @@ First, we need to download updates, then we will upload them on the Switch (see 
 - Check the README file and `settings.json` file for more details about the configuration
 - Scan your library
 - Check the Updates tab
-- Check your favorite websites for updates (such as runtracker, iptorrents, torrentday, Ziperto)
+- Check your favorite websites for updates (such as nswtl (telegram), rutracker, iptorrents, torrentday, Ziperto)
 - When opening the `.torrent`, check that the version number in the filename matches the latest available version listed in Switch-Library-Manager
 
 # How to copy your games/updates to your Switch
